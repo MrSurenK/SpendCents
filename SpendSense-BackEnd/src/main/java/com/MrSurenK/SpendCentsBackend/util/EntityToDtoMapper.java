@@ -45,7 +45,7 @@ public class EntityToDtoMapper {
         res.setId(entity.getId());
         res.setName(entity.getName());
         res.setDeleted(entity.isDeleted());
-        res.setSystem(entity.isSystem());
+        res.setSystem(entity.isSystem() || entity.getUserAccount() == null);
         res.setTransactionType(entity.getTransactionType());
         if(entity.getUserAccount() != null){
             res.setUserName(entity.getUserAccount().getUsername());

@@ -252,9 +252,13 @@ export default function EditTxnModal({ setOpenEditModal, transaction }: Props) {
                   value={fields.categoryId}
                   onChange={handleChange}
                 >
+                  {fields.categoryId === transaction.catId &&
+                    !catData?.data.some((cat) => cat.id === transaction.catId) && (
+                      <option value={transaction.catId}>{transaction.catName}</option>
+                    )}
                   {catData?.data?.map((cat) => (
                     <option key={cat.id} value={cat.id}>
-                      {cat.name} ({cat.transactionType})
+                      {cat.name} ({cat.transactionType}, {cat.system ? "system" : "custom"})
                     </option>
                   ))}
                 </select>

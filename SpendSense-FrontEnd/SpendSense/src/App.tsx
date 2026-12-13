@@ -3,6 +3,7 @@ import Login from "./features/user-account/LogIn";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router";
 import Registration from "./features/user-account/Registration";
 import { Dashboard } from "./features/Dashboard/Dashboard";
+import CategoriesPage from "./features/Categories/CategoriesPage";
 import AccountSettings from "./features/AccountMgmt/AccountSettings";
 import NavBar from "./components/side-nav-bar/NavBar";
 import { ViewAllTxn } from "./features/Transactions/ViewAllTn/ViewAllTxn";
@@ -27,6 +28,7 @@ function AppWrapper() {
           <Route path="/" element={<Login />} />
           <Route path="/register" element={<Registration />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/settings" element={<AccountSettings />} />
 
           {/* Transactions parent route with nested children */}

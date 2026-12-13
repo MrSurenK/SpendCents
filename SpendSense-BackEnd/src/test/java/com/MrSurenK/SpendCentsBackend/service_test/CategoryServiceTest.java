@@ -16,6 +16,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -48,7 +52,7 @@ public class CategoryServiceTest {
         user.setId(1);
 
         //Act
-        when(userAccountRepo.findById(user.getId())).thenReturn(Optional.of(user));
+        when(userAccountRepo.findForCategoryMutation(user.getId())).thenReturn(Optional.of(user));
         Category newCat = categoryService.createCat(dto, user.getId());
 
         //Assert
@@ -76,6 +80,10 @@ public class CategoryServiceTest {
         oldCat.setName("Old_Category");
         oldCat.setTransactionType(TransactionType.INCOME);
 
+        UserAccount owner = new UserAccount();
+        owner.setId(userId);
+        oldCat.setUserAccount(owner);
+        when(userAccountRepo.findForCategoryMutation(userId)).thenReturn(Optional.of(owner));
         when(categoryRepo.getValidCat(userId, oldCat.getId())).thenReturn(Optional.of(oldCat));
         categoryService.editCat(dto, userId, oldCat.getId());
 
@@ -85,7 +93,7 @@ public class CategoryServiceTest {
 
     @Test
     @DisplayName("Delete a user created category")
-    void deleteCategory() throws IllegalAccessException {
+    void deleteCategory() {
 
         //Arrange
         Category cat = new Category();
@@ -96,6 +104,10 @@ public class CategoryServiceTest {
 
 
         //Act
+        UserAccount owner = new UserAccount();
+        owner.setId(userId);
+        cat.setUserAccount(owner);
+        when(userAccountRepo.findForCategoryMutation(userId)).thenReturn(Optional.of(owner));
         when(categoryRepo.getValidCat(userId, cat.getId())).thenReturn(Optional.of(cat));
         categoryService.softDeleteCat(userId, cat.getId());
 
@@ -106,4 +118,47 @@ public class CategoryServiceTest {
     }
 
 
+    @Test
+    void refusesToEditOrDeleteSystemCategories() {
+        int userId = 2;
+        Category system = new Category();
+        system.setId(10L);
+        system.setName("Salary");
+        system.setSystem(true);
+        when(userAccountRepo.findForCategoryMutation(userId)).thenReturn(Optional.of(new UserAccount()));
+        when(categoryRepo.getValidCat(userId, system.getId())).thenReturn(Optional.of(system));
+
+        EditCatDto dto = new EditCatDto();
+        dto.setName("Renamed");
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
+                () -> categoryService.editCat(dto, userId, system.getId())).getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
+                () -> categoryService.softDeleteCat(userId, system.getId())).getStatusCode());
+        assertEquals("Salary", system.getName());
+        assertFalse(system.isDeleted());
+    }
+
+    @Test
+    void creatingSameNameWithDifferentTypePreservesDeletedCategory() {
+        int userId = 2;
+        UserAccount owner = new UserAccount();
+        owner.setId(userId);
+        Category archived = new Category();
+        archived.setName("Custom");
+        archived.setDeleted(true);
+        archived.setTransactionType(TransactionType.INCOME);
+        when(userAccountRepo.findForCategoryMutation(userId)).thenReturn(Optional.of(owner));
+        when(categoryRepo.findByUserAccountIdAndNameIgnoreCaseOrderById(userId, "Custom"))
+                .thenReturn(List.of(archived));
+
+        NewCatDto dto = new NewCatDto();
+        dto.setName(" Custom ");
+        dto.setTransactionType(TransactionType.EXPENSE);
+
+        Category created = categoryService.createCat(dto, userId);
+        assertEquals("Custom", created.getName());
+        assertEquals(TransactionType.EXPENSE, created.getTransactionType());
+        assertTrue(archived.isDeleted());
+        assertEquals(TransactionType.INCOME, archived.getTransactionType());
+    }
 }

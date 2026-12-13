@@ -10,7 +10,7 @@ import {
   type TransactionType,
 } from "../../../redux/rtk-queries/transactionService";
 import Modal from "../../../components/modal/Modal";
-import NewCatModal from "../../../components/modal/NewCatModal";
+import CategoryModal from "../../../components/modal/CategoryModal";
 
 //ToDo: fix the date formating before submitting form
 
@@ -244,7 +244,7 @@ export default function NewTxn() {
                   <option value="">Select a category</option>
                   {catData?.data?.map((cat) => (
                     <option key={cat.id} value={cat.id}>
-                      {cat.name} ({cat.transactionType})
+                      {cat.name} ({cat.transactionType}, {cat.system ? "system" : "custom"})
                     </option>
                   ))}
                 </select>
@@ -319,7 +319,7 @@ export default function NewTxn() {
       )}
       {showCatModal &&
         createPortal(
-          <NewCatModal setOpenCatModal={setShowCatModal} />,
+          <CategoryModal onClose={() => setShowCatModal(false)} />,
           document.body,
         )}
     </>

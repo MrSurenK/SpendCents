@@ -1,0 +1,66 @@
+.modal {
+  position: fixed;
+  margin: auto;
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 10px 30px #10182826;
+}
+
+.modal::backdrop {
+  background: #0f172a66;
+}
+
+.modal h2 {
+  padding: 0.9rem 1.25rem;
+  background: #002b6d;
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.modal form {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.modal label {
+  font-weight: 600;
+}
+
+.modal input,
+.modal select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #94a3b8;
+  border-radius: 0.375rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.actions button:focus-visible {
+  outline: 2px solid #002b6d;
+  outline-offset: 2px;
+}
+
+.actions .danger {
+  background: #b42318;
+  border-color: #b42318;
+}
+
+.error {
+  color: #b42318;
+}

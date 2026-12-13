@@ -9,12 +9,16 @@ import com.MrSurenK.SpendCentsBackend.model.UserAccount;
 import com.MrSurenK.SpendCentsBackend.service.CategoryService;
 import com.MrSurenK.SpendCentsBackend.service.SecurityContextService;
 import com.MrSurenK.SpendCentsBackend.util.EntityToDtoMapper;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/cat")
@@ -33,7 +37,7 @@ public class CategoryController {
 
     //POST new category
     @PostMapping("/createCat")
-    public ResponseEntity<ApiResponse<CategoryResponse>> createCatApi(@RequestBody NewCatDto dto){
+    public ResponseEntity<ApiResponse<CategoryResponse>> createCatApi(@Valid @RequestBody NewCatDto dto){
         UserAccount user = securityContextService.getUserFromSecurityContext();
         int userId = user.getId();
 
@@ -72,10 +76,21 @@ public class CategoryController {
     }
 
 
+    @GetMapping("/{catId}")
+    public ResponseEntity<ApiResponse<CategoryResponse>> getCatApi(@PathVariable Long catId) {
+        int userId = securityContextService.getUserFromSecurityContext().getId();
+        Category category = categoryService.getCat(userId, catId);
+        ApiResponse<CategoryResponse> response = new ApiResponse<>();
+        response.setSuccess(true);
+        response.setMessage("Retrieved category");
+        response.setData(EntityToDtoMapper.mapEntityToCatResponseDto(category));
+        return ResponseEntity.ok(response);
+    }
+
     //PATCH category
     @PatchMapping("/editCat/{catId}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ApiResponse<CategoryResponse>> editCatApi(@RequestBody EditCatDto dto, @PathVariable Long catId){
+    public ResponseEntity<ApiResponse<CategoryResponse>> editCatApi(@Valid @RequestBody EditCatDto dto, @PathVariable Long catId){
         UserAccount user = securityContextService.getUserFromSecurityContext();
         int userId = user.getId();
 
@@ -93,10 +108,9 @@ public class CategoryController {
     }
 
     //Soft delete
-    @PatchMapping("/deleteCat/{catId}")
+    @RequestMapping(path = "/deleteCat/{catId}", method = {RequestMethod.DELETE, RequestMethod.PATCH})
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ApiResponse<CategoryResponse>> deleteCatApi(@PathVariable Long catId)
-            throws IllegalAccessException {
+    public ResponseEntity<ApiResponse<CategoryResponse>> deleteCatApi(@PathVariable Long catId) {
         UserAccount user = securityContextService.getUserFromSecurityContext();
         int userId = user.getId();
 
@@ -107,10 +121,19 @@ public class CategoryController {
         ApiResponse<CategoryResponse> apiResponse = new ApiResponse<>();
 
         apiResponse.setSuccess(true);
-        apiResponse.setMessage("Category succesfully deleted");
+        apiResponse.setMessage("Category deleted");
         apiResponse.setData(res);
 
         return ResponseEntity.ok(apiResponse);
     }
 
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> handleCategoryStatus(ResponseStatusException exception) {
+        return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message", exception.getReason()));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidCategoryBody() {
+        return ResponseEntity.badRequest().body(Map.of("message", "Provide valid category details. Type must be income or expense."));
+    }
 }

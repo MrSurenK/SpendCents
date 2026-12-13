@@ -43,6 +43,7 @@ export default function NavBar() {
         },
       ],
     },
+    { key: 3, mainMenu: "Categories", path: "categories" },
   ];
 
   //State for managing selected menu item

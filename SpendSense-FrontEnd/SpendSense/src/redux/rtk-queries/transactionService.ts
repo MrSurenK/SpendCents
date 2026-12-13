@@ -47,16 +47,16 @@ export interface TransactionFilters {
 export type Categories = {
   id: number;
   name: string;
-  isDeleted: boolean;
-  isSystem: boolean;
+  deleted: boolean;
+  system: boolean;
   transactionType: TransactionType;
   userName: string;
 };
 
-export interface CategoriesResponse {
+export interface CategoriesResponse<T = Categories[]> {
   success: boolean;
   message: string;
-  data: Categories[];
+  data: T;
 }
 
 export interface NewTransactionResponse {
@@ -193,7 +193,7 @@ export const transactionApi = createApi({
       providesTags: ["Categories"],
     }),
     //POST Request to add a new category
-    addNewCat: builder.mutation<CategoriesResponse, NewCategoryRequest>({
+    addNewCat: builder.mutation<CategoriesResponse<Categories>, NewCategoryRequest>({
       query: (body) => {
         return {
           url: "/cat/createCat",
@@ -202,6 +202,25 @@ export const transactionApi = createApi({
         };
       },
       invalidatesTags: ["Categories"], //So everytime a new cat is passed get api for categories will be fetched again
+    }),
+    editCategory: builder.mutation<
+      CategoriesResponse<Categories>,
+      { id: number; body: Partial<NewCategoryRequest> }
+    >({
+      query: ({ id, body }) => ({ url: `/cat/editCat/${id}`, method: "PATCH", body }),
+      invalidatesTags: (_result, error) => error ? [] : ["Categories", "Transactions"],
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          dispatch(dashboardApi.util.invalidateTags(["Dashboard"]));
+        } catch {
+          // Keep the dashboard cache when the edit fails.
+        }
+      },
+    }),
+    deleteCategory: builder.mutation<CategoriesResponse<Categories>, number>({
+      query: (id) => ({ url: `/cat/deleteCat/${id}`, method: "DELETE" }),
+      invalidatesTags: (_result, error) => error ? [] : ["Categories"],
     }),
     //POST Request for User to add new transactions
     addNewTxn: builder.mutation<NewTransactionResponse, NewTransactionRequest>({
@@ -233,6 +252,8 @@ export const {
   useGetCategoriesWithFullResQuery,
   useAddNewTxnMutation,
   useAddNewCatMutation,
+  useEditCategoryMutation,
+  useDeleteCategoryMutation,
   useDeleteTransactionMutation,
 } = transactionApi;
 
